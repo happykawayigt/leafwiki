@@ -26,6 +26,11 @@ import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import {
+  SectionGrouping,
+  SortDirection,
+  sortPageNodeIds,
+} from './sortPageNodes'
 
 function SortableItem({
   id,
@@ -111,6 +116,9 @@ export function SortPagesDialog({ parent }: { parent: PageNode }) {
       ? t('common.pageCapitalized')
       : t('common.sectionCapitalized')
   const [order, setOrder] = useState(parent.children?.map((c) => c.id) || [])
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
+  const [sectionGrouping, setSectionGrouping] =
+    useState<SectionGrouping>('none')
   const [loading, setLoading] = useState(false)
   const [, setFieldErrors] = useState<Record<string, string>>({})
   const reloadTree = useTreeStore((s) => s.reloadTree)
@@ -133,6 +141,8 @@ export function SortPagesDialog({ parent }: { parent: PageNode }) {
       return
     }
     setOrder(parent.children?.map((c) => c.id) || [])
+    setSortDirection('asc')
+    setSectionGrouping('none')
   }, [parent])
 
   const move = (index: number, direction: -1 | 1) => {
@@ -156,16 +166,13 @@ export function SortPagesDialog({ parent }: { parent: PageNode }) {
     }
   }
 
-  const sortAlphabetically = (direction: 'asc' | 'desc') => {
-    setOrder((prev) =>
-      [...prev].sort((a, b) => {
-        const titleA = nodeMap.get(a)?.title ?? ''
-        const titleB = nodeMap.get(b)?.title ?? ''
-        return direction === 'asc'
-          ? titleA.localeCompare(titleB)
-          : titleB.localeCompare(titleA)
-      }),
-    )
+  const applySorting = (
+    direction: SortDirection,
+    grouping: SectionGrouping,
+  ) => {
+    setSortDirection(direction)
+    setSectionGrouping(grouping)
+    setOrder((prev) => sortPageNodeIds(prev, nodeMap, direction, grouping))
   }
 
   const handleSave = async (): Promise<boolean> => {
@@ -218,25 +225,60 @@ export function SortPagesDialog({ parent }: { parent: PageNode }) {
       ]}
     >
       <div className="sort-pages-dialog__toolbar">
-        <span className="sort-pages-dialog__toolbar-label">
-          {t('sortDialog.sortAlphabetically')}
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          data-testid="sort-az-button"
-          onClick={() => sortAlphabetically('asc')}
-        >
-          {t('sortDialog.ascending')}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          data-testid="sort-za-button"
-          onClick={() => sortAlphabetically('desc')}
-        >
-          {t('sortDialog.descending')}
-        </Button>
+        <div className="sort-pages-dialog__toolbar-group">
+          <span className="sort-pages-dialog__toolbar-label">
+            {t('sortDialog.sortAlphabetically')}
+          </span>
+          <Button
+            variant={sortDirection === 'asc' ? 'default' : 'outline'}
+            size="sm"
+            data-testid="sort-az-button"
+            onClick={() => applySorting('asc', sectionGrouping)}
+          >
+            {t('sortDialog.ascending')}
+          </Button>
+          <Button
+            variant={sortDirection === 'desc' ? 'default' : 'outline'}
+            size="sm"
+            data-testid="sort-za-button"
+            onClick={() => applySorting('desc', sectionGrouping)}
+          >
+            {t('sortDialog.descending')}
+          </Button>
+        </div>
+        <div className="sort-pages-dialog__toolbar-group">
+          <span className="sort-pages-dialog__toolbar-label">
+            {t('sortDialog.groupSections')}
+          </span>
+          <Button
+            variant={sectionGrouping === 'none' ? 'default' : 'outline'}
+            size="sm"
+            data-testid="sort-no-grouping-button"
+            onClick={() => applySorting(sortDirection, 'none')}
+          >
+            {t('sortDialog.noGrouping')}
+          </Button>
+          <Button
+            variant={
+              sectionGrouping === 'sections-first' ? 'default' : 'outline'
+            }
+            size="sm"
+            data-testid="sort-sections-first-button"
+            onClick={() => applySorting(sortDirection, 'sections-first')}
+          >
+            {t('sortDialog.sectionsFirst')}
+          </Button>
+          <Button
+            variant={
+              sectionGrouping === 'sections-last' ? 'default' : 'outline'
+            }
+            size="sm"
+            data-testid="sort-sections-last-button"
+            onClick={() => applySorting(sortDirection, 'sections-last')}
+          >
+            {t('sortDialog.sectionsLast')}
+          </Button>
+        </div>
       </div>
       <DndContext
         sensors={sensors}

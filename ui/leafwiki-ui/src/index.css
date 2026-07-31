@@ -1378,7 +1378,11 @@
   /* Sort pages dialog */
 
   .sort-pages-dialog__toolbar {
-    @apply mb-3 flex items-center gap-2;
+    @apply mb-3 flex flex-col items-start gap-2;
+  }
+
+  .sort-pages-dialog__toolbar-group {
+    @apply flex flex-wrap items-center gap-2;
   }
 
   .sort-pages-dialog__toolbar-label {
